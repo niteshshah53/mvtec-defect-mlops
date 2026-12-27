@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: defect-detection
+    type: file
+    options:
+      path: /dashboards

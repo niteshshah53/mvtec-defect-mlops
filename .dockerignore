@@ -1,0 +1,8 @@
+*
+!src
+!pyproject.toml
+!uv.lock
+!README.md
+!models
+!edge
+**/__pycache__
