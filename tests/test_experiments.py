@@ -574,3 +574,28 @@ def test_build_experiment_specs_rejects_invalid_domain() -> None:
         build_experiment_specs(cfg, backbones=["unsupported"])
     with pytest.raises(ValueError, match="Invalid ratio '0.5'"):
         build_experiment_specs(cfg, ratios=[0.5])
+
+
+def test_seeds_repeat_every_configuration_in_separate_folders(
+    base_config: TrainConfig,
+) -> None:
+    specs = build_experiment_specs(
+        base_config,
+        categories=["screw"],
+        backbones=["resnet50"],
+        ratios=[0.01],
+        seeds=[43, 44],
+    )
+
+    assert [spec.config.seed for spec in specs] == [43, 44]
+    assert [spec.output_dir.name for spec in specs] == [
+        "resnet50_ratio_0.01_seed_43",
+        "resnet50_ratio_0.01_seed_44",
+    ]
+
+
+def test_without_seeds_paths_and_seed_stay_unchanged(base_config: TrainConfig) -> None:
+    spec = build_experiment_specs(base_config)[0]
+
+    assert spec.config.seed == base_config.seed
+    assert "seed" not in spec.output_dir.name

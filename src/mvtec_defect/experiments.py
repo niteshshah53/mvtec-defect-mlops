@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import itertools
 import logging
 import math
 from collections.abc import Sequence
@@ -71,6 +72,7 @@ def get_experiment_paths(
     ratio: float,
     artifacts_root: Path | None = None,
     metrics_root: Path | None = None,
+    seed: int | None = None,
 ) -> tuple[Path, Path]:
     """Resolve isolated artifact and metrics paths for an experiment configuration.
 
@@ -82,6 +84,7 @@ def get_experiment_paths(
             Defaults to DEFAULT_ARTIFACTS_ROOT at call time if None.
         metrics_root: Root directory for day3 experiment metrics.
             Defaults to DEFAULT_METRICS_ROOT at call time if None.
+        seed: Adds the seed to the folder name. Only needed for repeated runs.
 
     Returns:
         Tuple of (output_dir, metrics_file).
@@ -92,6 +95,8 @@ def get_experiment_paths(
         metrics_root = DEFAULT_METRICS_ROOT
     norm_ratio = format_ratio(ratio)
     exp_name = f"{backbone}_ratio_{norm_ratio}"
+    if seed is not None:
+        exp_name = f"{exp_name}_seed_{seed}"
     output_dir = artifacts_root / category / exp_name
     metrics_file = metrics_root / category / f"{exp_name}.json"
     return output_dir, metrics_file
@@ -104,6 +109,7 @@ def build_experiment_specs(
     ratios: Sequence[float] = CORESET_RATIOS,
     artifacts_root: Path | None = None,
     metrics_root: Path | None = None,
+    seeds: Sequence[int] | None = None,
 ) -> list[ExperimentSpec]:
     """Construct isolated experiment specifications from base configuration.
 
@@ -119,6 +125,8 @@ def build_experiment_specs(
             Defaults to DEFAULT_ARTIFACTS_ROOT at call time if None.
         metrics_root: Destination root directory for metrics.
             Defaults to DEFAULT_METRICS_ROOT at call time if None.
+        seeds: Repeat every configuration with these seeds. If None, the seed of
+            the base configuration is used and paths stay without a seed suffix.
 
     Returns:
         List of ExperimentSpec instances.
@@ -151,33 +159,35 @@ def build_experiment_specs(
             raise ValueError(msg)
 
     specs: list[ExperimentSpec] = []
-    for cat in categories:
-        for bb in backbones:
-            for ratio in ratios:
-                norm_ratio = float(ratio)
-                output_dir, metrics_file = get_experiment_paths(
-                    category=cat,
-                    backbone=bb,
-                    ratio=norm_ratio,
-                    artifacts_root=artifacts_root,
-                    metrics_root=metrics_root,
-                )
-                run_config = dataclasses.replace(
-                    base_config,
-                    category=cat,
-                    backbone=bb,
-                    coreset_sampling_ratio=norm_ratio,
-                )
-                specs.append(
-                    ExperimentSpec(
-                        category=cat,
-                        backbone=bb,
-                        coreset_sampling_ratio=norm_ratio,
-                        config=run_config,
-                        output_dir=output_dir,
-                        metrics_file=metrics_file,
-                    )
-                )
+    for cat, bb, ratio, seed in itertools.product(
+        categories, backbones, ratios, seeds or [None]
+    ):
+        norm_ratio = float(ratio)
+        output_dir, metrics_file = get_experiment_paths(
+            category=cat,
+            backbone=bb,
+            ratio=norm_ratio,
+            artifacts_root=artifacts_root,
+            metrics_root=metrics_root,
+            seed=seed,
+        )
+        run_config = dataclasses.replace(
+            base_config,
+            category=cat,
+            backbone=bb,
+            coreset_sampling_ratio=norm_ratio,
+            seed=base_config.seed if seed is None else seed,
+        )
+        specs.append(
+            ExperimentSpec(
+                category=cat,
+                backbone=bb,
+                coreset_sampling_ratio=norm_ratio,
+                config=run_config,
+                output_dir=output_dir,
+                metrics_file=metrics_file,
+            )
+        )
     return specs
 
 
@@ -401,6 +411,13 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
         help="Filter matrix to a specific coreset sampling ratio (0.01, 0.1).",
     )
     parser.add_argument(
+        "--seeds",
+        type=int,
+        nargs="+",
+        default=None,
+        help="Repeat every selected configuration with these seeds.",
+    )
+    parser.add_argument(
         "--data-root",
         type=Path,
         default=None,
@@ -480,6 +497,7 @@ def main(argv: list[str] | None = None) -> int:
             ratios=ratios,
             artifacts_root=DEFAULT_ARTIFACTS_ROOT,
             metrics_root=DEFAULT_METRICS_ROOT,
+            seeds=args.seeds,
         )
 
         if args.pilot:
