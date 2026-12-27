@@ -4,27 +4,44 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mvtec-defect"
-version = "0.1.0"
+version = "1.0.0"
 description = "Industrial defect anomaly-detection service using MVTec AD and Anomalib"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
+# Needed by the inference service. Kept small, because it all ends up in the image.
 dependencies = [
-    "anomalib==2.7.0",
-    "mlflow==3.17.0",
-    "pillow>=10.0.0",
-    "torch==2.13.0+cu130",
-    "torchvision==0.28.0+cu130",
+    "fastapi>=0.143",
+    "numpy>=2.1",
+    "onnxruntime>=1.32",
+    "pillow>=13.0.0",
+    "prometheus-client>=0.27",
+    "pydantic-settings>=2.15",
+    "python-multipart>=0.0.37",
+    "pyyaml>=6.0",
+    "uvicorn>=0.54",
 ]
 
 [dependency-groups]
-dev = [
-    "pytest>=8.0.0",
-    "ruff>=0.8.0",
-    "pre-commit>=4.0.0",
+# Training, export and experiment tracking. Several gigabytes, needs an NVIDIA GPU.
+train = [
+    "anomalib==2.7.0",
     "dvc",
+    "mlflow==3.17.0",
+    "onnxscript>=0.7",
+    "torch==2.13.0+cu130",
+    "torchvision==0.28.0+cu130",
+]
+dev = [
+    "httpx2>=2.13",
+    "onnx>=1.24",
+    "pre-commit>=4.0.0",
+    "pytest>=8.0.0",
+    "pytest-cov>=6.0",
+    "ruff>=0.8.0",
 ]
 
 [tool.uv]
+default-groups = ["dev", "train"]
 index = [
     { name = "pytorch-cu130", url = "https://download.pytorch.org/whl/cu130", explicit = true },
 ]
