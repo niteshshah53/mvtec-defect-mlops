@@ -1,0 +1,9 @@
+{
+  "image_AUROC": 0.9754,
+  "image_F1Score": 0.9431,
+  "defective_images": 60,
+  "missed_defects": 2,
+  "good_images": 21,
+  "false_alarms": 5,
+  "model_version": "b03a5268ef56"
+}

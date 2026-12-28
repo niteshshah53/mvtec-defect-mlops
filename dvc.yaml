@@ -1,108 +1,108 @@
 stages:
-  prepare_bottle:
-    cmd: >-
-      uv run python -m mvtec_defect.data
-      --root ${data_root}
-      --categories bottle
-      --output reports/experiments/data_summary_bottle.json
-    deps:
-      - ${data_root}/bottle
-      - src/mvtec_defect/data.py
-    params:
-      - data_root
-    outs:
-      - reports/experiments/data_summary_bottle.json
+  prepare:
+    foreach: ${categories}
+    do:
+      cmd: >-
+        uv run python -m mvtec_defect.data
+        --root ${data_root}
+        --categories ${item}
+        --output reports/experiments/data_summary_${item}.json
+      deps:
+        - ${data_root}/${item}
+        - src/mvtec_defect/data.py
+      outs:
+        - reports/experiments/data_summary_${item}.json
 
-  prepare_screw:
-    cmd: >-
-      uv run python -m mvtec_defect.data
-      --root ${data_root}
-      --categories screw
-      --output reports/experiments/data_summary_screw.json
-    deps:
-      - ${data_root}/screw
-      - src/mvtec_defect/data.py
-    params:
-      - data_root
-    outs:
-      - reports/experiments/data_summary_screw.json
+  train:
+    foreach: ${categories}
+    do:
+      cmd: >-
+        uv run python -m mvtec_defect.train
+        --category ${item}
+        --output-dir artifacts/experiments/${item}
+        --metrics-file metrics/experiments/${item}.json
+      deps:
+        - reports/experiments/data_summary_${item}.json
+        - ${data_root}/${item}
+        - src/mvtec_defect/train.py
+      params:
+        - backbone
+        - coreset_sampling_ratio
+        - image_size
+        - seed
+        - test_split_mode
+        - val_split_mode
+        - val_split_ratio
+      outs:
+        - artifacts/experiments/${item}
+      metrics:
+        - metrics/experiments/${item}.json:
+            cache: false
 
-  prepare_capsule:
-    cmd: >-
-      uv run python -m mvtec_defect.data
-      --root ${data_root}
-      --categories capsule
-      --output reports/experiments/data_summary_capsule.json
-    deps:
-      - ${data_root}/capsule
-      - src/mvtec_defect/data.py
-    params:
-      - data_root
-    outs:
-      - reports/experiments/data_summary_capsule.json
+  export:
+    foreach: ${categories}
+    do:
+      cmd: >-
+        uv run python -m mvtec_defect.export
+        --category ${item}
+        --artifacts artifacts/experiments/${item}
+        --output-dir models/${item}
+        --splits-file reports/splits/${item}.json
+      deps:
+        - artifacts/experiments/${item}
+        - src/mvtec_defect/export.py
+        - src/mvtec_defect/serving/images.py
+        - src/mvtec_defect/serving/model.py
+      params:
+        - backbone
+        - coreset_sampling_ratio
+        - image_size
+        - seed
+        - test_split_mode
+        - val_split_mode
+        - val_split_ratio
+      outs:
+        - models/${item}
+        - reports/splits/${item}.json:
+            cache: false
 
-  train_bottle:
-    cmd: >-
-      uv run python -m mvtec_defect.train
-      --params params.yaml
-      --category bottle
-      --output-dir artifacts/experiments/bottle
-      --metrics-file metrics/experiments/bottle.json
-    deps:
-      - reports/experiments/data_summary_bottle.json
-      - ${data_root}/bottle
-      - src/mvtec_defect/train.py
-    params:
-      - backbone
-      - coreset_sampling_ratio
-      - image_size
-      - seed
-      - data_root
-    outs:
-      - artifacts/experiments/bottle
-    metrics:
-      - metrics/experiments/bottle.json
+  # Fails if the model misses the quality gate.
+  evaluate:
+    foreach: ${categories}
+    do:
+      cmd: >-
+        uv run python -m mvtec_defect.evaluate
+        --model models/${item}
+        --splits-file reports/splits/${item}.json
+        --metrics-file metrics/service/${item}.json
+      deps:
+        - models/${item}
+        - reports/splits/${item}.json
+        - src/mvtec_defect/evaluate.py
+        - src/mvtec_defect/serving/images.py
+        - src/mvtec_defect/serving/model.py
+      params:
+        - quality_gate
+      metrics:
+        - metrics/service/${item}.json:
+            cache: false
 
-  train_screw:
-    cmd: >-
-      uv run python -m mvtec_defect.train
-      --params params.yaml
-      --category screw
-      --output-dir artifacts/experiments/screw
-      --metrics-file metrics/experiments/screw.json
-    deps:
-      - reports/experiments/data_summary_screw.json
-      - ${data_root}/screw
-      - src/mvtec_defect/train.py
-    params:
-      - backbone
-      - coreset_sampling_ratio
-      - image_size
-      - seed
-      - data_root
-    outs:
-      - artifacts/experiments/screw
-    metrics:
-      - metrics/experiments/screw.json
-
-  train_capsule:
-    cmd: >-
-      uv run python -m mvtec_defect.train
-      --params params.yaml
-      --category capsule
-      --output-dir artifacts/experiments/capsule
-      --metrics-file metrics/experiments/capsule.json
-    deps:
-      - reports/experiments/data_summary_capsule.json
-      - ${data_root}/capsule
-      - src/mvtec_defect/train.py
-    params:
-      - backbone
-      - coreset_sampling_ratio
-      - image_size
-      - seed
-      - data_root
-    outs:
-      - artifacts/experiments/capsule
-    metrics:
-      - metrics/experiments/capsule.json
+  robustness:
+    foreach: ${categories}
+    do:
+      cmd: >-
+        uv run python -m mvtec_defect.robustness
+        --model models/${item}
+        --splits-file reports/splits/${item}.json
+        --report reports/robustness/${item}.json
+      deps:
+        - models/${item}
+        - reports/splits/${item}.json
+        - src/mvtec_defect/robustness.py
+        - src/mvtec_defect/evaluate.py
+        - src/mvtec_defect/serving/drift.py
+        - src/mvtec_defect/serving/images.py
+        - src/mvtec_defect/serving/model.py
+      outs:
+        - reports/robustness/${item}.json:
+            cache: false
