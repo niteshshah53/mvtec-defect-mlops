@@ -6,31 +6,74 @@ name: CI
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  ci:
-    name: Lint, Format, and Test
+  test:
+    name: Lint and test
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+      # The tests need no GPU and no training packages.
+      - run: uv sync --locked --no-group train
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync pytest --cov=mvtec_defect --cov-report=term
+      - name: Test the alert rules
+        run: >-
+          docker run --rm -v "$PWD/monitoring:/m:ro" --entrypoint promtool
+          prom/prometheus:v3.17.0 test rules /m/alerts_test.yml
 
-      - name: Set up Python 3.11
-        run: uv python install 3.11
+  kubernetes:
+    name: Image and Kubernetes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked --no-group train
+      - name: Build an image with tiny test models
+        run: |
+          uv run --no-sync python -m tests.tiny_model models
+          docker build --target release -t defect-api:local .
+      - name: Scan the image for known security problems
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock:ro
+          aquasec/trivy:0.77.0 image --exit-code 1 --ignore-unfixed
+          --severity HIGH,CRITICAL --scanners vuln defect-api:local
+      - name: Deploy to a test cluster and replace all pods under load
+        run: |
+          kind create cluster --wait 120s
+          kind load docker-image defect-api:local
+          deploy/smoke-test.sh
 
-      - name: Install dependencies
-        run: uv sync --locked
-
-      - name: Run Ruff lint check
-        run: uv run ruff check .
-
-      - name: Run Ruff format check
-        run: uv run ruff format --check .
-
-      - name: Run pytest
-        run: uv run pytest
+  edge:
+    name: C++ inspector
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked --no-group train
+      - name: Build and run the C++ tests
+        run: docker build -f edge/Dockerfile -t defect-inspect .
+      - name: Compare C++ and Python
+        run: |
+          uv run --no-sync python -m tests.tiny_model models
+          uv run --no-sync python edge/compare.py --models models --make-images images
+          docker run --rm -v "$PWD:/w:ro" -w /w defect-inspect \
+            models/bottle images > cpp.jsonl || [ $? -eq 1 ]
+          uv run --no-sync python edge/compare.py --models models --results cpp.jsonl
