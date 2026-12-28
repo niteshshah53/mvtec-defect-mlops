@@ -72,7 +72,9 @@ def main(argv: list[str] | None = None) -> int:
     splits = json.loads(args.splits_file.read_text(encoding="utf-8"))
     report = measure_changes(DefectModel(args.model), Path(params["data_root"]), splits)
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    args.report.write_text(
+        json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
     print(json.dumps(report, indent=2))
     return 0
 

@@ -111,7 +111,9 @@ def main(argv: list[str] | None = None) -> int:
     metrics["model_version"] = model.version
 
     args.metrics_file.parent.mkdir(parents=True, exist_ok=True)
-    args.metrics_file.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+    args.metrics_file.write_text(
+        json.dumps(metrics, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
     print(json.dumps(metrics, indent=2))
 
     failures = gate_failures(metrics, params["quality_gate"])

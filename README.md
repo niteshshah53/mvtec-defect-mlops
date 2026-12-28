@@ -104,7 +104,7 @@ docker build -f edge/Dockerfile -t defect-inspect .
 docker run --rm -v "$PWD:/data:ro" defect-inspect /data/models/bottle /data/part.png
 ```
 
-**Kubernetes:** build the `release` image (`docker build --target release -t defect-api:local .`), load it into your cluster and run `deploy/smoke-test.sh`. The script replaces all pods while a client sends requests. In my local test, 627 of 627 requests succeeded.
+**Kubernetes:** build the `release` image (`docker build --target release -t defect-api:local .`), load it into your cluster and run `deploy/smoke-test.sh`. The script replaces all pods while a client sends requests. In my local test with the tiny test models, 627 of 627 requests succeeded.
 
 **Model registry:** `uv run python -m mvtec_defect.register` adds the tested models to MLflow and marks them as `champion`.
 

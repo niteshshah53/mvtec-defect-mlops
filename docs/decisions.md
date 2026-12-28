@@ -121,7 +121,7 @@
 - **Date**: 2026-12-28
 - **Decision**: Plain manifests with Kustomize. The image contains the models, so one image is one exact release and a rollback also restores the model.
 - **Verification**: `deploy/smoke-test.sh` replaces all pods while a client sends requests, and fails if a single request fails. CI runs it on a kind cluster.
-- **Limitation**: Tested only on local and CI clusters, not in a cloud.
+- **Limitation**: Not tested in a cloud.
 
 ## 19. Old Week 1 Metrics Moved
 - **Date**: 2026-12-28

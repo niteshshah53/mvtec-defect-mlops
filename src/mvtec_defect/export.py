@@ -154,7 +154,9 @@ def export_model(
     """
     splits = split_paths(config)
     splits_file.parent.mkdir(parents=True, exist_ok=True)
-    splits_file.write_text(json.dumps(splits, indent=1) + "\n", encoding="utf-8")
+    splits_file.write_text(
+        json.dumps(splits, indent=1) + "\n", encoding="utf-8", newline="\n"
+    )
 
     output_dir.mkdir(parents=True, exist_ok=True)
     model_path = output_dir / MODEL_FILE
@@ -178,7 +180,7 @@ def export_model(
         ),
     }
     (output_dir / METADATA_FILE).write_text(
-        json.dumps(metadata) + "\n", encoding="utf-8"
+        json.dumps(metadata) + "\n", encoding="utf-8", newline="\n"
     )
 
     # Use validation images here, so that the test images stay untouched.
