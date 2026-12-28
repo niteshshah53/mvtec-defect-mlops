@@ -91,8 +91,8 @@ stages:
       nfiles: 86
     - path: metrics/experiments/bottle.json
       hash: md5
-      md5: b507c2998b1ce9f76bf60ae37e776abf
-      size: 129
+      md5: 41c7fce6ab76b45b8866770db87d593b
+      size: 124
   train@screw:
     cmd: uv run python -m mvtec_defect.train --category screw --output-dir 
       artifacts/experiments/screw --metrics-file metrics/experiments/screw.json
@@ -129,8 +129,8 @@ stages:
       nfiles: 164
     - path: metrics/experiments/screw.json
       hash: md5
-      md5: f8c913ac5c25e1e8ae95c2700747460a
-      size: 158
+      md5: 73b669811c26240a4ece5745f901df58
+      size: 153
   train@capsule:
     cmd: uv run python -m mvtec_defect.train --category capsule --output-dir 
       artifacts/experiments/capsule --metrics-file 
@@ -168,8 +168,8 @@ stages:
       nfiles: 136
     - path: metrics/experiments/capsule.json
       hash: md5
-      md5: 28df90b5676820b0a693afa51e1434c3
-      size: 158
+      md5: 40bd96735344e2108b24e83d224e6a89
+      size: 153
   export@bottle:
     cmd: uv run python -m mvtec_defect.export --category bottle --artifacts 
       artifacts/experiments/bottle --output-dir models/bottle --splits-file 
@@ -211,8 +211,8 @@ stages:
       nfiles: 2
     - path: reports/splits/bottle.json
       hash: md5
-      md5: b62400104a2f8c126590c92db2558aa6
-      size: 9846
+      md5: 955dc31db84c31354c36113e80e8227b
+      size: 9546
   export@screw:
     cmd: uv run python -m mvtec_defect.export --category screw --artifacts 
       artifacts/experiments/screw --output-dir models/screw --splits-file 
@@ -254,8 +254,8 @@ stages:
       nfiles: 2
     - path: reports/splits/screw.json
       hash: md5
-      md5: 21373da90b7f8ec1f0662bd8980f3dc6
-      size: 15783
+      md5: 4a90c64b53bf1533781549496f5654bb
+      size: 15295
   export@capsule:
     cmd: uv run python -m mvtec_defect.export --category capsule --artifacts 
       artifacts/experiments/capsule --output-dir models/capsule --splits-file 
@@ -297,8 +297,8 @@ stages:
       nfiles: 2
     - path: reports/splits/capsule.json
       hash: md5
-      md5: 30a0af2a97bc1fe4324cb6c34c929ca4
-      size: 11883
+      md5: f7f93950e203ccb556eb84ef72c461e7
+      size: 11524
   evaluate@bottle:
     cmd: uv run python -m mvtec_defect.evaluate --model models/bottle 
       --splits-file reports/splits/bottle.json --metrics-file 
@@ -311,8 +311,8 @@ stages:
       nfiles: 2
     - path: reports/splits/bottle.json
       hash: md5
-      md5: b62400104a2f8c126590c92db2558aa6
-      size: 9846
+      md5: 955dc31db84c31354c36113e80e8227b
+      size: 9546
     - path: src/mvtec_defect/evaluate.py
       hash: md5
       md5: 8c2b1997c68c21cfa95405b11e1a704b
@@ -333,8 +333,8 @@ stages:
     outs:
     - path: metrics/service/bottle.json
       hash: md5
-      md5: 0de76b9c3c2ade6da60b47579e25e417
-      size: 184
+      md5: c7b8c6a279e2cc23474217093230a883
+      size: 175
   evaluate@screw:
     cmd: uv run python -m mvtec_defect.evaluate --model models/screw 
       --splits-file reports/splits/screw.json --metrics-file 
@@ -347,8 +347,8 @@ stages:
       nfiles: 2
     - path: reports/splits/screw.json
       hash: md5
-      md5: 21373da90b7f8ec1f0662bd8980f3dc6
-      size: 15783
+      md5: 4a90c64b53bf1533781549496f5654bb
+      size: 15295
     - path: src/mvtec_defect/evaluate.py
       hash: md5
       md5: 8c2b1997c68c21cfa95405b11e1a704b
@@ -369,8 +369,8 @@ stages:
     outs:
     - path: metrics/service/screw.json
       hash: md5
-      md5: 6a972275b29ee8f8b5a1d8cf0688698d
-      size: 190
+      md5: b0219d1edac5b34d440c6bd7caa14eb9
+      size: 181
   evaluate@capsule:
     cmd: uv run python -m mvtec_defect.evaluate --model models/capsule 
       --splits-file reports/splits/capsule.json --metrics-file 
@@ -383,8 +383,8 @@ stages:
       nfiles: 2
     - path: reports/splits/capsule.json
       hash: md5
-      md5: 30a0af2a97bc1fe4324cb6c34c929ca4
-      size: 11883
+      md5: f7f93950e203ccb556eb84ef72c461e7
+      size: 11524
     - path: src/mvtec_defect/evaluate.py
       hash: md5
       md5: 8c2b1997c68c21cfa95405b11e1a704b
@@ -405,8 +405,8 @@ stages:
     outs:
     - path: metrics/service/capsule.json
       hash: md5
-      md5: fff35f57e5f686f31c7deebc6641c0dd
-      size: 190
+      md5: a60355eaa3b28f835e5b9ac85f90f279
+      size: 181
   robustness@bottle:
     cmd: uv run python -m mvtec_defect.robustness --model models/bottle 
       --splits-file reports/splits/bottle.json --report 
@@ -419,8 +419,8 @@ stages:
       nfiles: 2
     - path: reports/splits/bottle.json
       hash: md5
-      md5: b62400104a2f8c126590c92db2558aa6
-      size: 9846
+      md5: 955dc31db84c31354c36113e80e8227b
+      size: 9546
     - path: src/mvtec_defect/evaluate.py
       hash: md5
       md5: 8c2b1997c68c21cfa95405b11e1a704b
@@ -444,8 +444,8 @@ stages:
     outs:
     - path: reports/robustness/bottle.json
       hash: md5
-      md5: 78e1431df2cc27e7b8891a93242eadeb
-      size: 1028
+      md5: 383a638059c93ace6e4e16a16cdf152b
+      size: 976
   robustness@screw:
     cmd: uv run python -m mvtec_defect.robustness --model models/screw 
       --splits-file reports/splits/screw.json --report 
@@ -458,8 +458,8 @@ stages:
       nfiles: 2
     - path: reports/splits/screw.json
       hash: md5
-      md5: 21373da90b7f8ec1f0662bd8980f3dc6
-      size: 15783
+      md5: 4a90c64b53bf1533781549496f5654bb
+      size: 15295
     - path: src/mvtec_defect/evaluate.py
       hash: md5
       md5: 8c2b1997c68c21cfa95405b11e1a704b
@@ -483,8 +483,8 @@ stages:
     outs:
     - path: reports/robustness/screw.json
       hash: md5
-      md5: f0c508fdc4e885474d569edd7e90ebcb
-      size: 1031
+      md5: 3a482e8fd992e2628333d6aba7e06ee3
+      size: 979
   robustness@capsule:
     cmd: uv run python -m mvtec_defect.robustness --model models/capsule 
       --splits-file reports/splits/capsule.json --report 
@@ -497,8 +497,8 @@ stages:
       nfiles: 2
     - path: reports/splits/capsule.json
       hash: md5
-      md5: 30a0af2a97bc1fe4324cb6c34c929ca4
-      size: 11883
+      md5: f7f93950e203ccb556eb84ef72c461e7
+      size: 11524
     - path: src/mvtec_defect/evaluate.py
       hash: md5
       md5: 8c2b1997c68c21cfa95405b11e1a704b
@@ -522,5 +522,5 @@ stages:
     outs:
     - path: reports/robustness/capsule.json
       hash: md5
-      md5: 60d27962d9c92451c219296079d86d81
-      size: 1029
+      md5: 1f1c7619f651830423f84419b8097caa
+      size: 977
