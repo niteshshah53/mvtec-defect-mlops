@@ -1,0 +1,2 @@
+# The same line endings everywhere. DVC compares files byte by byte.
+* text=auto eol=lf

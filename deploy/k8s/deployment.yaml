@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: defect-api
+spec:
+  # The autoscaler sets the number of replicas.
+  strategy:
+    rollingUpdate:
+      # Start a new pod and wait until it is ready before an old one stops.
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: defect-api
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: DEFECT_THREADS_PER_REQUEST
+              value: "2"
+            - name: DEFECT_MAX_PARALLEL_REQUESTS
+              value: "1"
+            - name: DEFECT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: defect-api
+                  key: api-key
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          startupProbe:
+            httpGet: {path: /health/ready, port: http}
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /health/ready, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health/live, port: http}
+            periodSeconds: 10
+          lifecycle:
+            preStop:
+              # Give the service time to stop sending new requests to this pod.
+              sleep: {seconds: 5}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi

@@ -243,5 +243,7 @@ reports/dataset_inspection/
 .vscode/
 
 !metrics/experiments/
-metrics/experiments/*
-!metrics/experiments/*.json
+!metrics/service/
+
+# Exported models are stored by DVC
+/models/

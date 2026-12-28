@@ -396,7 +396,7 @@ def train_model(
 
             # 9. Save metrics to the configured output path
             resolved_metrics_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(resolved_metrics_path, "w", encoding="utf-8") as f:
+            with open(resolved_metrics_path, "w", encoding="utf-8", newline="\n") as f:
                 json.dump(metrics, f, indent=2, sort_keys=True)
             print(f"\nMetrics written to: {resolved_metrics_path}")
 

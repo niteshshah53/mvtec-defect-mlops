@@ -1,0 +1,42 @@
+groups:
+  - name: defect-detection
+    rules:
+      - alert: ServiceDown
+        expr: up{job="defect-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: The inspection service does not answer.
+
+      - alert: ImageDrift
+        expr: max by (category) (defect_drift_score) > 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: >-
+            Recent {{ $labels.category }} images look different from the training
+            images. Check the camera and the light before trusting the results.
+
+      - alert: ManyDefects
+        expr: >-
+          sum by (category) (rate(defect_predictions_total{result="defective"}[10m]))
+          / sum by (category) (rate(defect_predictions_total[10m])) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: >-
+            More than 20% of the {{ $labels.category }} parts are reported as
+            defective. This is a production problem or a model problem.
+
+      - alert: SlowInspection
+        expr: >-
+          histogram_quantile(0.95,
+          sum by (le) (rate(defect_inference_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: The slowest 5% of the inspections take more than one second.

@@ -1,0 +1,50 @@
+# Run with: promtool test rules monitoring/alerts_test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  - name: drift in one category raises one alert after a minute
+    interval: 15s
+    input_series:
+      - series: defect_drift_score{category="screw", statistic="brightness"}
+        values: "0.5x4 2.5x20"
+      - series: defect_drift_score{category="bottle", statistic="brightness"}
+        values: "0.6x24"
+    alert_rule_test:
+      - eval_time: 90s
+        alertname: ImageDrift
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: ImageDrift
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              category: screw
+            exp_annotations:
+              summary: >-
+                Recent screw images look different from the training
+                images. Check the camera and the light before trusting the results.
+
+  - name: a normal share of defects raises no alert, a high share does
+    interval: 1m
+    input_series:
+      - series: defect_predictions_total{category="bottle", result="good"}
+        values: "0+95x20 1900+50x30"
+      - series: defect_predictions_total{category="bottle", result="defective"}
+        values: "0+5x20 100+50x30"
+    alert_rule_test:
+      - eval_time: 18m
+        alertname: ManyDefects
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: ManyDefects
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              category: bottle
+            exp_annotations:
+              summary: >-
+                More than 20% of the bottle parts are reported as
+                defective. This is a production problem or a model problem.

@@ -224,7 +224,7 @@ def main(args: Sequence[str] | None = None) -> int:
     try:
         summary = summarize_dataset(root=parsed.root, categories=parsed.categories)
         parsed.output.parent.mkdir(parents=True, exist_ok=True)
-        with open(parsed.output, "w", encoding="utf-8") as f:
+        with open(parsed.output, "w", encoding="utf-8", newline="\n") as f:
             json.dump(summary, f, indent=2)
         print(f"Dataset summary successfully written to {parsed.output}")
         return 0

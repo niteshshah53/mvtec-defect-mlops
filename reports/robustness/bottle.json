@@ -1,0 +1,52 @@
+{
+  "unchanged": {
+    "missed_defects": 0,
+    "false_alarms": 0,
+    "drift": {
+      "brightness": 0.08,
+      "contrast": 0.03,
+      "sharpness": 0.22
+    },
+    "drift_detected": false
+  },
+  "10% darker": {
+    "missed_defects": 0,
+    "false_alarms": 0,
+    "drift": {
+      "brightness": 0.62,
+      "contrast": 0.69,
+      "sharpness": 0.46
+    },
+    "drift_detected": false
+  },
+  "30% darker": {
+    "missed_defects": 0,
+    "false_alarms": 0,
+    "drift": {
+      "brightness": 1.97,
+      "contrast": 2.02,
+      "sharpness": 1.81
+    },
+    "drift_detected": true
+  },
+  "30% brighter": {
+    "missed_defects": 0,
+    "false_alarms": 0,
+    "drift": {
+      "brightness": 0.73,
+      "contrast": 0.5,
+      "sharpness": 1.96
+    },
+    "drift_detected": true
+  },
+  "out of focus": {
+    "missed_defects": 0,
+    "false_alarms": 0,
+    "drift": {
+      "brightness": 0.08,
+      "contrast": 0.09,
+      "sharpness": 3.9
+    },
+    "drift_detected": true
+  }
+}

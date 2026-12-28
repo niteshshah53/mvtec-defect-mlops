@@ -78,3 +78,52 @@
      - No training runs or DVC training stages begin until explicitly authorized by the user/team lead.
      - Dry-run capability (`--dry-run`) enables inspecting planned configurations, parameters, and destination paths safely without invoking GPU training or modifying disk state.
 
+
+## 11. Repeated Runs Before Choosing a Configuration
+- **Date**: 2026-12-28
+- **Decision**: Repeat the WideResNet configurations with seeds 42, 43 and 44. The seed changes both the validation/test split and the coreset.
+- **Rationale**: One run per configuration cannot show whether a difference of 0.01 AUROC is real. `python -m mvtec_defect.compare_runs` prints mean, lowest and highest value.
+
+## 12. Coreset Ratio 0.01 for Deployment
+- **Date**: 2026-12-28
+- **Decision**: Deploy the model with 1% of the image patches in the memory bank instead of 10%.
+- **Rationale**: On four CPU threads, one image takes about 70 ms instead of 200 to 280 ms, and the file has 113 to 120 MB instead of 231 to 301 MB. The mean image AUROC over three seeds is the same for bottle, 0.006 lower for capsule and 0.009 lower for screw.
+- **Limitation**: The configurations were compared on test images, so the comparison is slightly optimistic. With enough computing power, 0.1 is the better choice for screw.
+
+## 13. ONNX Export and Own Preprocessing
+- **Date**: 2026-12-28
+- **Decision**: Export with batch size 1 and opset 18. The service resizes the image itself. The export fails if a score differs by more than 0.01 from PyTorch on the validation images.
+- **Rationale**: ONNX Runtime needs no PyTorch, so the environment shrinks from several gigabytes to less than 200 MB. Anomalib switches off antialiasing in the exported resize, which is different from training. With an input that already has the right size, that step does nothing.
+
+## 14. Evaluation Through the Service Code
+- **Date**: 2026-12-28
+- **Decision**: `evaluate.py` uses the same classes as the API and applies a quality gate. `register.py` refuses models without a passed evaluation of exactly the same file.
+- **Rationale**: The numbers describe what a user gets. They differ slightly from the metrics that Anomalib reports during training, because Pillow and Torchvision do not resize in exactly the same way.
+
+## 15. Drift Detection With Image Statistics
+- **Date**: 2026-12-28
+- **Decision**: Compare the median brightness, contrast and sharpness of the last 50 images with the training images. A shift of more than 15% raises an alert.
+- **Rationale**: There are no labels in production, so accuracy cannot be measured there. A broken lamp or a lens out of focus changes these values at once, and a person can understand the alert.
+- **Rejected alternative**: A Kolmogorov-Smirnov test. It raised alerts for unchanged bottle and screw images, because it also finds very small differences. The screw test images, for example, are 7% darker than the training images. This is statistically significant, but does not matter in practice.
+- **Limitation**: The limit of 15% was chosen after looking at the robustness results of these three categories. The monitor finds changes of the whole image, not a new kind of defect.
+
+## 16. Telemetry of ONNX Runtime Switched Off
+- **Date**: 2026-12-28
+- **Observation**: ONNX Runtime 1.32 for Linux connects to a Microsoft server. In a test, the address was redirected to a local listener: three connections with the default setting, none with `ORT_DISABLE_TELEMETRY=1`.
+- **Decision**: Set this variable in the Python package, both images and the C++ program.
+
+## 17. C++ Program for Devices Without Python
+- **Date**: 2026-12-28
+- **Decision**: Provide a small command line program with ONNX Runtime and OpenCV. It resizes like Pillow, because `cv::resize` with bilinear interpolation skips pixels when it makes an image smaller.
+- **Verification**: Same decision as the Python service for all 375 original test images of the three categories, largest score difference 0.005.
+
+## 18. Kubernetes Deployment
+- **Date**: 2026-12-28
+- **Decision**: Plain manifests with Kustomize. The image contains the models, so one image is one exact release and a rollback also restores the model.
+- **Verification**: `deploy/smoke-test.sh` replaces all pods while a client sends requests, and fails if a single request fails. CI runs it on a kind cluster.
+- **Limitation**: Not tested in a cloud.
+
+## 19. Old Week 1 Metrics Moved
+- **Date**: 2026-12-28
+- **Decision**: Remove `metrics/bottle.json`, `capsule.json` and `screw.json`. Identical copies stay in `baselines/week1/`.
+- **Rationale**: They come from the old protocol, where the threshold was chosen on the test images (section 9). They must not be confused with the current results in `metrics/service/`.
