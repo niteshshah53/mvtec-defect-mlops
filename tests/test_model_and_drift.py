@@ -7,14 +7,14 @@ import os
 import shutil
 from pathlib import Path
 
-import numpy as np
 import pytest
 from PIL import Image
 
 from mvtec_defect import evaluate, robustness
 from mvtec_defect.evaluate import auroc, gate_failures, is_defective, summarize
+from mvtec_defect.export import find_checkpoint, reference_statistics
 from mvtec_defect.register import RegistrationError, check_release
-from mvtec_defect.serving.drift import DriftMonitor, ks_statistic
+from mvtec_defect.serving.drift import DriftMonitor
 from mvtec_defect.serving.model import DefectModel, ModelLoadError, load_models
 
 
@@ -41,35 +41,35 @@ def test_incomplete_metadata_is_reported(tmp_path: Path) -> None:
         load_models(tmp_path)
 
 
-def test_ks_statistic() -> None:
-    assert ks_statistic([1, 2, 3], [1, 2, 3]) == 0
-    assert ks_statistic([1, 2], [3, 4]) == 1
-    assert ks_statistic([1, 2, 3, 4], [3, 4, 5, 6]) == 0.5
+@pytest.mark.parametrize(("value", "score"), [(100, 0), (115, 1), (85, 1), (130, 2)])
+def test_drift_score_is_the_shift_of_the_median(value: float, score: float) -> None:
+    monitor = DriftMonitor({"brightness": [90, 100, 110]}, window=3)
+    for _ in range(3):
+        monitor.add({"brightness": value})
+
+    assert monitor.scores() == {"brightness": pytest.approx(score)}
 
 
-def test_drift_monitor_rarely_reports_equal_distributions() -> None:
-    random = np.random.default_rng(0)
-    reference = {"brightness": random.normal(100, 5, 200).tolist()}
-    alarms = 0
-    for _ in range(300):
-        monitor = DriftMonitor(reference, window=50)
-        for value in random.normal(100, 5, 50):
-            monitor.add({"brightness": value})
-        alarms += monitor.scores()["brightness"] > 1
+def test_few_unusual_images_are_no_drift() -> None:
+    monitor = DriftMonitor({"brightness": [100]}, window=20)
+    for i in range(20):
+        monitor.add({"brightness": 250 if i % 5 == 0 else 100})
 
-    assert alarms <= 3
+    assert monitor.scores()["brightness"] == 0
 
 
-def test_drift_monitor_forgets_old_images() -> None:
-    reference = {"brightness": list(range(100))}
-    monitor = DriftMonitor(reference, window=20)
-    for _ in range(20):
-        monitor.add({"brightness": 500})
+def test_drift_monitor_waits_for_a_full_window_and_forgets_old_images() -> None:
+    monitor = DriftMonitor({"brightness": [100]}, window=20)
+    for _ in range(19):
+        monitor.add({"brightness": 200})
+    assert monitor.scores() == {}
+
+    monitor.add({"brightness": 200})
     assert monitor.scores()["brightness"] > 1
 
-    for value in range(0, 100, 5):
-        monitor.add({"brightness": value})
-    assert monitor.scores()["brightness"] < 1
+    for _ in range(20):
+        monitor.add({"brightness": 100})
+    assert monitor.scores()["brightness"] == 0
 
 
 def test_auroc_counts_ties_as_half() -> None:
@@ -149,3 +149,22 @@ def test_only_the_evaluated_model_can_be_registered() -> None:
         check_release({"version": "new"}, good, gate)
     with pytest.raises(RegistrationError, match="below"):
         check_release({"version": "abc"}, good | {"image_AUROC": 0.5}, gate)
+
+
+def test_reference_has_one_value_per_training_image(tmp_path: Path) -> None:
+    paths = [tmp_path / f"{gray}.png" for gray in (10, 20, 30)]
+    for path in paths:
+        Image.new("RGB", (40, 40), (int(path.stem),) * 3).save(path)
+
+    result = reference_statistics(paths, (32, 32))
+
+    assert result["brightness"] == [10, 20, 30]
+    assert len(result["contrast"]) == len(result["sharpness"]) == 3
+
+
+def test_export_ignores_the_link_to_the_latest_run(tmp_path: Path) -> None:
+    for run in ("v0", "latest"):
+        (tmp_path / run).mkdir()
+        (tmp_path / run / "model.ckpt").touch()
+
+    assert find_checkpoint(tmp_path) == tmp_path / "v0" / "model.ckpt"

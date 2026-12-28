@@ -3,8 +3,8 @@
 Each test image is changed in the same way, for example made darker. The report shows
 how many mistakes the model makes then, and whether the drift monitor notices it.
 
-Drift is measured on good parts only. On a real line nearly all parts are good, but
-about three of four test images show a defect, which would look like drift by itself.
+Drift is measured on good parts only, because nearly all parts on a real line are good.
+In the test images, about three of four parts are defective.
 """
 
 from __future__ import annotations

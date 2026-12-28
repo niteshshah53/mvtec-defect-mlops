@@ -116,6 +116,18 @@ def export_onnx(checkpoint: Path, path: Path, size: tuple[int, int]) -> Any:
     return module
 
 
+def reference_statistics(
+    images: list[Path], size: tuple[int, int]
+) -> dict[str, list[float]]:
+    """Return the statistics of the training images, one value per image."""
+    result: dict[str, list[float]] = {}
+    for path in images:
+        statistics = image_statistics(resize(load_image(str(path)), size))
+        for name, value in statistics.items():
+            result.setdefault(name, []).append(round(value, 3))
+    return result
+
+
 def largest_score_difference(
     module: Any, model: DefectModel, images: list[Path]
 ) -> float:
@@ -148,11 +160,6 @@ def export_model(
     model_path = output_dir / MODEL_FILE
     module = export_onnx(find_checkpoint(artifacts), model_path, config.image_size)
 
-    statistics = [
-        image_statistics(resize(load_image(str(path)), config.image_size))
-        for path in (config.data_root / name for name in splits["train"])
-        for name in splits["train"]
-    ]
     checksum = file_sha256(model_path)
     metadata = {
         "category": config.category,
@@ -166,10 +173,9 @@ def export_model(
             "seed": config.seed,
             "train_images": len(splits["train"]),
         },
-        "reference_statistics": {
-            name: [round(item[name], 3) for item in statistics]
-            for name in statistics[0]
-        },
+        "reference_statistics": reference_statistics(
+            [config.data_root / name for name in splits["train"]], config.image_size
+        ),
     }
     (output_dir / METADATA_FILE).write_text(
         json.dumps(metadata) + "\n", encoding="utf-8"
